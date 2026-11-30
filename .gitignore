@@ -34,3 +34,6 @@ Thumbs.db
 .vscode/
 .claude/
 .idea/
+
+# demo walkthrough recordings
+demo/videos/
