@@ -7,7 +7,10 @@
 //   BASE_URL   console to drive (default: the live Vercel demo; http://localhost:3000 locally)
 //   PACE       multiplies every pause: 1.5 = slower narration, 0.5 = quick rehearsal
 //   SCENES     comma-separated scene names to run only some of them (see SCENES below)
-//   HEADLESS   1 = no visible window (rehearsals; recording still works)
+//   HEADLESS   1 = no visible window, 0 = show it. Default: hidden for --record (the video is
+//              rendered off-screen at full size), shown otherwise
+//   SIZE       page size, e.g. 1920x1080. Default: 1600x900 when hidden; when a window is shown,
+//              the largest 16:9 size that fits the screen (so nothing is cut off)
 //
 // The walkthrough changes demo data (a bookmark, an accepted connection, approved follow-ups,
 // a room change). Reseed first so every scene has something to show: GitHub > Actions >
@@ -22,7 +25,9 @@ const BASE = (process.env.BASE_URL ?? "https://multitenant-event-management-cbhr
 const RECORD = process.argv.includes("--record");
 const PACE = Number(process.env.PACE ?? 1);
 const ONLY = process.env.SCENES ? process.env.SCENES.split(",").map((s) => s.trim()) : null;
-const SIZE = { width: 1600, height: 900 };
+const HEADLESS = process.env.HEADLESS ? process.env.HEADLESS === "1" : RECORD;
+const [w0, h0] = (process.env.SIZE ?? "1600x900").split("x").map(Number);
+let SIZE = { width: w0, height: h0 };
 const AI_TIMEOUT = 180_000; // free-tier Gemini can be slow; the console shows a spinner meanwhile
 const SUMMIT = "HealthTech Summit 2026";
 
@@ -43,7 +48,6 @@ function overlay() {
         border-radius: 50%; background: rgba(13,148,136,.25); border: 2px solid #0d9488; pointer-events: none;
         transition: transform .12s ease; left: -40px; top: -40px; }
       #demo-cursor.down { transform: scale(.7); background: rgba(13,148,136,.5); }
-      body { padding-bottom: 150px !important; } /* the end of a page can scroll clear of the caption */
       #demo-caption { position: fixed; z-index: 2147483646; left: 260px; bottom: 22px; max-width: 600px;
         background: #0f172a; color: #f8fafc; border-left: 4px solid #14b8a6; border-radius: 8px;
         padding: 14px 18px; font: 15px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -370,7 +374,24 @@ const SCENES = {
 // The installed Microsoft Edge on Windows (no browser download needed); elsewhere Playwright's
 // Chromium (`npx playwright install chromium`). BROWSER_CHANNEL overrides, e.g. "chrome".
 const channel = process.env.BROWSER_CHANNEL ?? (process.platform === "win32" ? "msedge" : "chromium");
-const browser = await chromium.launch({ channel, headless: process.env.HEADLESS === "1", args: [`--window-size=${SIZE.width},${SIZE.height + 120}`] });
+
+if (!HEADLESS && !process.env.SIZE) {
+  // A window bigger than the screen gets cut off (and its captions with it): measure the
+  // screen first and use the largest 16:9 page that fits below the browser's own toolbar.
+  const probe = await chromium.launch({ channel, headless: false, args: ["--window-position=0,0"] });
+  const screen = await (await probe.newPage({ viewport: null })).evaluate(() => ({ w: screen.availWidth, h: screen.availHeight }));
+  await probe.close();
+  const width = Math.min(SIZE.width, screen.w - 16, Math.floor(((screen.h - 120) * 16) / 9));
+  SIZE = { width: width - (width % 2), height: Math.round((width * 9) / 16 / 2) * 2 };
+}
+mouse = { x: SIZE.width / 2, y: SIZE.height / 2 };
+console.log(`page ${SIZE.width}x${SIZE.height}${HEADLESS ? " (no window)" : ""}${RECORD ? ", recording" : ""}`);
+
+const browser = await chromium.launch({
+  channel,
+  headless: HEADLESS,
+  args: ["--window-position=0,0", `--window-size=${SIZE.width + 16},${SIZE.height + 100}`],
+});
 const videoDir = fileURLToPath(new URL("./videos/", import.meta.url));
 if (RECORD) {
   mkdirSync(videoDir, { recursive: true });

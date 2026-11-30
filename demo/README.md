@@ -24,18 +24,22 @@ warm.
 npm run record
 ```
 
-Opens a 1600x900 browser and saves `demo/videos/<id>.webm` when it finishes (about 6-8
-minutes). To record with your own tool (OBS, Loom) and narrate live, run `npm run demo` instead
-and capture the window.
+Renders off-screen (no window) at 1600x900 and saves `demo/videos/<id>.webm` when it finishes
+(about 6-8 minutes; the terminal prints each scene as it completes). Off-screen rendering means
+your screen size and Windows scaling don't matter. For full HD: `$env:SIZE = "1920x1080"`.
 
-Options, set before the command (PowerShell: `$env:PACE = "1.5"`):
+To narrate live with your own recorder (OBS, Loom), run `npm run demo` instead: it opens a window
+sized to fit your screen (largest 16:9 that fits, so captions at the bottom are never cut off).
+
+Options, set before the command (PowerShell: `$env:PACE = "1.5"`; clear with `Remove-Item Env:PACE`):
 
 | Variable | Default | Meaning |
 |---|---|---|
 | `BASE_URL` | the live console | e.g. `http://localhost:3000` for a local stack |
 | `PACE` | `1` | multiplies every pause: `1.5` for slower narration, `0.4` for a quick check |
 | `SCENES` | all | comma-separated subset, e.g. `exhibitor,followups` |
-| `HEADLESS` | off | `1` runs without a window (rehearsal; `--record` still works) |
+| `SIZE` | `1600x900` (off-screen) / fits the screen (window) | page and video size, e.g. `1920x1080` |
+| `HEADLESS` | `1` for `record`, `0` for `demo` | `0` shows the window while recording too (it is then sized to your screen) |
 
 ## Scenes
 
