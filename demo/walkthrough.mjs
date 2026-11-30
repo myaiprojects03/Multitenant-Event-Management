@@ -14,6 +14,7 @@
 // "Reseed demo" > Run workflow (or `python -m app.seed` locally), then wait ~2 minutes.
 
 import { chromium } from "playwright";
+import { execSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -29,6 +30,11 @@ const SUMMIT = "HealthTech Summit 2026";
 
 // Runs in the page before its own scripts, on every navigation.
 function overlay() {
+  // storage is unavailable on about:blank (a scene run on its own): captions still work
+  const store = {
+    get: (k) => { try { return sessionStorage.getItem(k); } catch { return null; } },
+    set: (k, v) => { try { sessionStorage.setItem(k, v); } catch {} },
+  };
   const install = () => {
     if (document.getElementById("demo-cursor")) return;
     const style = document.createElement("style");
@@ -52,21 +58,21 @@ function overlay() {
     const caption = document.createElement("div");
     caption.id = "demo-caption";
     document.body.append(cursor, caption);
-    const pos = JSON.parse(sessionStorage.getItem("demo-pos") || "null");
+    const pos = JSON.parse(store.get("demo-pos") || "null");
     if (pos) Object.assign(cursor.style, { left: pos[0] + "px", top: pos[1] + "px" });
     addEventListener("mousemove", (e) => {
       Object.assign(cursor.style, { left: e.clientX + "px", top: e.clientY + "px" });
-      sessionStorage.setItem("demo-pos", JSON.stringify([e.clientX, e.clientY]));
+      store.set("demo-pos", JSON.stringify([e.clientX, e.clientY]));
     }, true);
     addEventListener("mousedown", () => cursor.classList.add("down"), true);
     addEventListener("mouseup", () => cursor.classList.remove("down"), true);
-    const saved = sessionStorage.getItem("demo-caption");
+    const saved = store.get("demo-caption");
     if (saved) caption.innerHTML = saved;
   };
   window.__demoCaption = (html) => {
     install();
     document.getElementById("demo-caption").innerHTML = html;
-    sessionStorage.setItem("demo-caption", html);
+    store.set("demo-caption", html);
   };
   if (document.readyState === "loading") addEventListener("DOMContentLoaded", install);
   else install();
@@ -366,7 +372,12 @@ const SCENES = {
 const channel = process.env.BROWSER_CHANNEL ?? (process.platform === "win32" ? "msedge" : "chromium");
 const browser = await chromium.launch({ channel, headless: process.env.HEADLESS === "1", args: [`--window-size=${SIZE.width},${SIZE.height + 120}`] });
 const videoDir = fileURLToPath(new URL("./videos/", import.meta.url));
-if (RECORD) mkdirSync(videoDir, { recursive: true });
+if (RECORD) {
+  mkdirSync(videoDir, { recursive: true });
+  // Recording needs Playwright's ffmpeg. Installing is a no-op when it is already there, and
+  // fixes a missing or half-finished download before the walkthrough starts.
+  execSync("npx playwright install ffmpeg", { stdio: "inherit", cwd: fileURLToPath(new URL(".", import.meta.url)) });
+}
 const context = await browser.newContext({
   viewport: SIZE,
   ...(RECORD ? { recordVideo: { dir: videoDir, size: SIZE } } : {}),
