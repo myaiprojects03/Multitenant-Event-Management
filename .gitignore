@@ -35,5 +35,7 @@ Thumbs.db
 .claude/
 .idea/
 
-# demo walkthrough recordings
-demo/videos/
+# local only: demo-video walkthrough, report images, files next dev generates
+demo/
+docs/report-images/
+frontend/AGENTS.md
