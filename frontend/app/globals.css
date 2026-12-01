@@ -277,15 +277,26 @@ details > summary::-webkit-details-marker { display: none; }
 .drawer-body { padding: 20px; overflow-y: auto; flex: 1; }
 .drawer-foot { border-top: 1px solid var(--border); padding: 12px 20px; display: flex; gap: 8px; align-items: center; }
 
-/* ---------- sign-in ---------- */
-.signin { min-height: 100vh; display: grid; grid-template-columns: 1fr 1.25fr; }
-.signin-aside { background: var(--surface); border-right: 1px solid var(--border); padding: 48px; display: flex; flex-direction: column; }
-.signin-aside h1 { font-size: 26px; line-height: 34px; margin-top: 40px; max-width: 420px; }
-.signin-aside p { color: var(--text-2); margin-top: 12px; max-width: 440px; }
-.signin-points { margin: 28px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 14px; max-width: 440px; }
-.signin-points li { display: grid; grid-template-columns: 20px 1fr; gap: 10px; color: var(--text-2); }
-.signin-points strong { color: var(--text); font-weight: 600; display: block; }
-.signin-main { padding: 48px; overflow-y: auto; }
+/* ---------- landing / sign-in ---------- */
+.landing { grid-template-columns: 280px minmax(0, 1fr); }
+.landing-signin { padding: 18px 20px; }
+.landing-label { display: block; color: var(--text-3); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
+.landing-who { display: flex; gap: 12px; margin-top: 14px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); }
+.landing-main { min-width: 0; color: var(--text); }
+.landing-wrap { max-width: 1024px; margin: 0 auto; padding: 0 24px; }
+.landing-hero { padding-top: 64px; padding-bottom: 64px; }
+.landing-hero h1 { font-size: 46px; line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; max-width: 680px; }
+.landing-hero p { margin-top: 20px; max-width: 580px; font-size: 18px; line-height: 1.65; color: var(--text-2); }
+.landing-band { border-top: 1px solid var(--border-strong); }
+.landing-band-tint { background: var(--surface-2); }
+.landing-band > .landing-wrap { padding-top: 56px; padding-bottom: 56px; }
+.landing-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 40px; }
+.landing-grid h2 { font-size: 15px; font-weight: 600; }
+.landing-grid p { margin-top: 6px; color: var(--text-2); line-height: 1.6; }
+.landing-h2 { font-size: 24px; font-weight: 700; }
+.landing-steps { margin: 24px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; line-height: 1.6; color: var(--text-2); }
+.landing-steps strong { display: block; color: var(--text); font-weight: 600; }
+.landing-step { display: block; margin-bottom: 8px; font-size: 12px; font-weight: 600; color: var(--accent); }
 .persona { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 12px 16px; width: 100%; text-align: left; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; }
 .persona:hover { background: var(--bg); }
 .persona:disabled { cursor: wait; }
@@ -298,7 +309,7 @@ details > summary::-webkit-details-marker { display: none; }
   .nav { flex-direction: row; overflow-x: auto; padding: 0 10px 10px; gap: 4px; }
   .nav-label, .sidebar-foot { display: none; }
   .nav a { white-space: nowrap; }
-  .split, .grid-2, .signin { grid-template-columns: minmax(0, 1fr) !important; }
+  .split, .grid-2, .landing { grid-template-columns: minmax(0, 1fr) !important; }
   .content { padding: 20px 16px; }
   .topbar { height: auto; flex-wrap: wrap; gap: 8px; padding: 10px 16px; position: static; }
   .crumbs > span:first-child, .crumbs > .sep, .topbar-right label { display: none; }
@@ -307,6 +318,11 @@ details > summary::-webkit-details-marker { display: none; }
   .page-head { flex-direction: column; }
   .page-head .actions { margin-left: 0; }
   .kpi + .kpi { border-left: 0; border-top: 1px solid var(--border); }
-  .signin-aside, .signin-main { padding: 28px 16px; }
-  .signin-aside h1 { margin-top: 20px; }
+  .landing-signin { padding: 8px 16px 16px; }
+  .landing-wrap { padding: 0 16px; }
+  .landing-hero { padding-top: 32px; padding-bottom: 32px; }
+  .landing-hero h1 { font-size: 32px; }
+  .landing-hero p { font-size: 16px; }
+  .landing-band > .landing-wrap { padding-top: 36px; padding-bottom: 36px; }
+  .landing-grid, .landing-steps { grid-template-columns: minmax(0, 1fr); }
 }
