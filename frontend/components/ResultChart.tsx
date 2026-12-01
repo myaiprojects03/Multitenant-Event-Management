@@ -5,8 +5,8 @@ import { fmtCell, fmtDay, humanize } from "@/lib/format";
 import type { Chart } from "@/lib/types";
 
 // one accent, then neutral steps: series are told apart by tone, not by a rainbow
-const SERIES = ["#0f5e57", "#7a8f8b", "#b9c4c1"];
-const AXIS = { fontSize: 12, fill: "#86867f" };
+const SERIES = ["#1f7a6b", "#6f8f88", "#b7cbc6"];
+const AXIS = { fontSize: 12, fill: "#8a9a98" };
 
 function label(v: unknown): string {
   if (typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v)) return fmtDay(v);
@@ -35,7 +35,7 @@ export function ResultChart({ chart, rows }: { chart: Chart; rows: Record<string
   const tooltip = (
     <Tooltip
       cursor={{ fill: "rgba(15,94,87,0.06)" }}
-      contentStyle={{ border: "1px solid #e3e3df", borderRadius: 6, fontSize: 12.5, boxShadow: "none" }}
+      contentStyle={{ border: "1px solid #e5e7eb", borderRadius: 12, fontSize: 12.5, boxShadow: "none" }}
       formatter={(v, n) => [fmtCell(v), humanize(String(n))]}
     />
   );
@@ -44,8 +44,8 @@ export function ResultChart({ chart, rows }: { chart: Chart; rows: Record<string
     <ResponsiveContainer width="100%" height={height}>
       {chart.type === "line" ? (
         <LineChart data={data} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
-          <CartesianGrid stroke="#ecece8" vertical={false} />
-          <XAxis dataKey="__x" tick={AXIS} tickLine={false} axisLine={{ stroke: "#e3e3df" }} />
+          <CartesianGrid stroke="#e9efed" vertical={false} />
+          <XAxis dataKey="__x" tick={AXIS} tickLine={false} axisLine={{ stroke: "#e5e7eb" }} />
           <YAxis tick={AXIS} tickLine={false} axisLine={false} width={48} />
           {tooltip}
           {chart.y.map((k, i) => (
@@ -54,7 +54,7 @@ export function ResultChart({ chart, rows }: { chart: Chart; rows: Record<string
         </LineChart>
       ) : horizontal ? (
         <BarChart data={data} layout="vertical" margin={{ top: 0, right: 16, bottom: 0, left: 8 }}>
-          <CartesianGrid stroke="#ecece8" horizontal={false} />
+          <CartesianGrid stroke="#e9efed" horizontal={false} />
           <XAxis type="number" tick={AXIS} tickLine={false} axisLine={false} />
           <YAxis type="category" dataKey="__x" tick={AXIS} tickLine={false} axisLine={false} width={170} />
           {tooltip}
@@ -64,8 +64,8 @@ export function ResultChart({ chart, rows }: { chart: Chart; rows: Record<string
         </BarChart>
       ) : (
         <BarChart data={data} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
-          <CartesianGrid stroke="#ecece8" vertical={false} />
-          <XAxis dataKey="__x" tick={AXIS} tickLine={false} axisLine={{ stroke: "#e3e3df" }} />
+          <CartesianGrid stroke="#e9efed" vertical={false} />
+          <XAxis dataKey="__x" tick={AXIS} tickLine={false} axisLine={{ stroke: "#e5e7eb" }} />
           <YAxis tick={AXIS} tickLine={false} axisLine={false} width={48} />
           {tooltip}
           {chart.y.map((k, i) => (

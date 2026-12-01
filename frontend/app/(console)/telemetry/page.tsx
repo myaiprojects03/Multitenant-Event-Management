@@ -82,13 +82,13 @@ export default function TelemetryPage() {
               ) : (
                 <ResponsiveContainer width="100%" height={Math.max(200, s.by_route.length * 44 + 40)}>
                   <BarChart data={s.by_route.map((r) => ({ ...r, name: humanize(r.route_type) }))} layout="vertical" margin={{ left: 8, right: 16 }}>
-                    <CartesianGrid stroke="#ecece8" horizontal={false} />
-                    <XAxis type="number" tick={{ fontSize: 12, fill: "#86867f" }} tickLine={false} axisLine={false} tickFormatter={(v) => fmtMs(Number(v))} />
-                    <YAxis type="category" dataKey="name" width={130} tick={{ fontSize: 12, fill: "#53534e" }} tickLine={false} axisLine={false} />
-                    <Tooltip contentStyle={{ border: "1px solid #e3e3df", borderRadius: 6, fontSize: 12.5 }} formatter={(v) => fmtMs(Number(v))} />
+                    <CartesianGrid stroke="#e9efed" horizontal={false} />
+                    <XAxis type="number" tick={{ fontSize: 12, fill: "#8a9a98" }} tickLine={false} axisLine={false} tickFormatter={(v) => fmtMs(Number(v))} />
+                    <YAxis type="category" dataKey="name" width={130} tick={{ fontSize: 12, fill: "#5b6b6a" }} tickLine={false} axisLine={false} />
+                    <Tooltip contentStyle={{ border: "1px solid #e5e7eb", borderRadius: 12, fontSize: 12.5 }} formatter={(v) => fmtMs(Number(v))} />
                     <Legend iconType="square" iconSize={10} wrapperStyle={{ fontSize: 12 }} />
-                    <Bar dataKey="p50_ms" name="p50" fill="#0f5e57" barSize={10} isAnimationActive={false} />
-                    <Bar dataKey="p95_ms" name="p95" fill="#b9c4c1" barSize={10} isAnimationActive={false} />
+                    <Bar dataKey="p50_ms" name="p50" fill="#1f7a6b" barSize={10} isAnimationActive={false} />
+                    <Bar dataKey="p95_ms" name="p95" fill="#b7cbc6" barSize={10} isAnimationActive={false} />
                   </BarChart>
                 </ResponsiveContainer>
               )}
