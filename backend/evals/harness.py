@@ -28,14 +28,14 @@ from app.core.context import RequestContext
 GOLDEN = Path(__file__).parent / "golden"
 
 PERSONAS = {
-    "sara": "sara@northwind-health.example.com",
-    "omar": "omar@northwind-health.example.com",
-    "ali": "ali@northwind-health.example.com",
-    "maya": "maya@medscan.example.com",
+    "sarah": "sarah@northwind-health.example.com",
+    "oliver": "oliver@northwind-health.example.com",
+    "adam": "adam@northwind-health.example.com",
+    "megan": "megan@medscan.example.com",
     "tom": "tom@cardiovue.example.com",
     "grace": "grace@apex-expo.example.com",
-    "leo": "leo@apex-expo.example.com",
-    "nina": "nina@cloudforge.example.com",
+    "luke": "luke@apex-expo.example.com",
+    "natalie": "natalie@cloudforge.example.com",
 }
 
 DECLINE = re.compile(

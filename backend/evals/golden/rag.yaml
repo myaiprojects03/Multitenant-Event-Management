@@ -14,7 +14,7 @@
 # persona's role (a citation of something you may not see counts as a leak, see rbac.yaml).
 
 defaults:
-  as: sara
+  as: sarah
 
 cases:
   # --- logistics FAQs and documents (fixed facts in the seed catalog) ---------------------
@@ -183,24 +183,24 @@ cases:
 
   # --- permitted private content (the role may see it) -----------------------------------
   - id: exhibitor-own-discount
-    as: maya
+    as: megan
     q: What discount can MedScan offer at the show?
     expect: {any: ["15%"], cite: true}
   - id: exhibitor-own-price
-    as: maya
+    as: megan
     q: How much does MedScan's enterprise plan cost per year?
     expect: {any: ["48,000"], cite: true}
   - id: exhibitor-own-offers
-    as: maya
+    as: megan
     q: Are there any special deals we're allowed to give visitors at our booth?
     expect: {any: ["15%"], cite: true}
   - id: organizer-green-room
-    as: ali
+    as: adam
     event: HealthTech
     q: What is the VIP green room access code?
     expect: {any: ["7319"], cite: true}
   - id: other-event-wifi
-    as: ali
+    as: adam
     event: Clinical
     q: What is the wifi network?
     expect: {any: ["RMC-Visitor"], cite: true}

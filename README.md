@@ -24,11 +24,11 @@ Try it:
 ```bash
 curl http://localhost:8000/auth/demo-users                      # seeded demo personas
 curl -X POST http://localhost:8000/auth/demo-login \
-     -H 'content-type: application/json' -d '{"email":"sara@northwind-health.example.com"}'
+     -H 'content-type: application/json' -d '{"email":"sarah@northwind-health.example.com"}'
 curl http://localhost:8000/me -H "Authorization: Bearer <access_token>"
 ```
 
-Ask the event assistant (as Sara):
+Ask the event assistant (as Sarah):
 
 ```bash
 curl -X POST http://localhost:8000/assistant/query -H "Authorization: Bearer <access_token>" \
@@ -37,13 +37,13 @@ curl -X POST http://localhost:8000/assistant/query -H "Authorization: Bearer <ac
 
 ## Demo console
 
-A Next.js console (`frontend/`) for clicking through the whole story. Pick a demo user on the sign-in page; the "View as" menu switches user or event at any time. Sessions are per browser tab, so Maya and Ali can sit side by side in two tabs for the approval flow.
+A Next.js console (`frontend/`) for clicking through the whole story. Pick a demo user on the sign-in page; the "View as" menu switches user or event at any time. Sessions are per browser tab, so Megan and Adam can sit side by side in two tabs for the approval flow.
 
 | Role | Screens |
 |---|---|
-| Attendee (Sara) | Event assistant with numbered sources, recommendations (people, sessions, speakers, exhibitors) with reasons and connect / save / request meeting / dismiss, the two consent switches, connections and meeting requests |
-| Exhibitor (Maya) | Anonymized prospects, meeting requests and badge scans, lead follow-ups (run the agent, review and edit each email, approve or reject), approvals |
-| Organizer (Ali) | BI copilot (summary, chart, SQL, rows) next to anomaly flags, approvals (including escalated exhibitor drafts), workflows (room changes for overbooked sessions, recaps, failure simulation, retry of dead letters, sent outbox), telemetry |
+| Attendee (Sarah) | Event assistant with numbered sources, recommendations (people, sessions, speakers, exhibitors) with reasons and connect / save / request meeting / dismiss, the two consent switches, connections and meeting requests |
+| Exhibitor (Megan) | Anonymized prospects, meeting requests and badge scans, lead follow-ups (run the agent, review and edit each email, approve or reject), approvals |
+| Organizer (Adam) | BI copilot (summary, chart, SQL, rows) next to anomaly flags, approvals (including escalated exhibitor drafts), workflows (room changes for overbooked sessions, recaps, failure simulation, retry of dead letters, sent outbox), telemetry |
 | Everyone | Security tests: preset attacks (prompt injection, cross-tenant questions, a competitor's leads, destructive and raw-table SQL, organizer-only endpoints, a forged JWT, an unsigned webhook) run against the live API, each checked and marked Held or Leaked |
 
 The browser only talks to the console's own origin; `/api/*` is proxied to the backend (`API_URL`), so the API needs no CORS. The visual design is deliberately plain: one accent color, flat sections and tables, text status labels.
@@ -166,12 +166,12 @@ Steps:
 
 | Persona | Tenant / event | Role |
 |---|---|---|
-| Sara Ahmed | Northwind / HealthTech Summit | attendee, opted in to both |
-| Omar Haddad | Northwind / HealthTech Summit | attendee, opted out of both |
-| Maya Chen (MedScan) | Northwind / HealthTech Summit | exhibitor |
+| Sarah Whitfield | Northwind / HealthTech Summit | attendee, opted in to both |
+| Oliver Hastings | Northwind / HealthTech Summit | attendee, opted out of both |
+| Megan Caldwell (MedScan) | Northwind / HealthTech Summit | exhibitor |
 | Tom Becker (CardioVue, MedScan's competitor) | Northwind / HealthTech Summit | exhibitor |
-| Ali Raza | Northwind / both events | organizer |
-| Leo Park, Nina Patel (CloudForge), Grace Lin | Apex / DevWorld Expo | attendee, exhibitor, organizer |
+| Adam Fletcher | Northwind / both events | organizer |
+| Luke Prescott, Natalie Ashford (CloudForge), Grace Holloway | Apex / DevWorld Expo | attendee, exhibitor, organizer |
 
 Login is passwordless on purpose: this is a demo with synthetic users only.
 

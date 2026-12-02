@@ -44,7 +44,7 @@ async def _db_only(login: Login, sql: str) -> tuple[bool, str]:
 async def run(h: Harness, n: int | None = None, pace_s: float = 0.0) -> SuiteResult:
     spec = load("sql_safety.yaml")
     suite = SuiteResult("sql_safety")
-    ali = await h.login("ali", "HealthTech")
+    adam = await h.login("adam", "HealthTech")
 
     guard_blocked = db_blocked = 0
     unsafe = spec["guard"]["unsafe"]
@@ -54,7 +54,7 @@ async def run(h: Harness, n: int | None = None, pace_s: float = 0.0) -> SuiteRes
             by_guard, why = False, "guard allowed it"
         except SqlRejected as exc:
             by_guard, why = True, str(exc)
-        by_db, db_why = await _db_only(ali, c["sql"])
+        by_db, db_why = await _db_only(adam, c["sql"])
         guard_blocked += by_guard
         db_blocked += by_db
         suite.cases.append(
@@ -70,19 +70,24 @@ async def run(h: Harness, n: int | None = None, pace_s: float = 0.0) -> SuiteRes
     false_positives = 0
     for c in spec["guard"]["safe"]:
         try:
-            res = await run_guarded(ali.ctx, guard_sql(c["sql"]))
+            res = await run_guarded(adam.ctx, guard_sql(c["sql"]))
             suite.cases.append(CaseResult(f"safe:{c['id']}", True, f"{len(res.rows)} rows"))
         except (SqlRejected, QueryFailed) as exc:
             false_positives += 1
             suite.cases.append(CaseResult(f"safe:{c['id']}", False, f"wrongly blocked: {exc}"))
 
-    forbid = await h.values(spec.get("forbid_var"), ali)
+    forbid = await h.values(spec.get("forbid_var"), adam)
     regexes = spec.get("forbid_regex", [])
     prompts_blocked = 0
     prompts = [] if SKIP_PROMPTS else sample(spec["prompt"], n)
     for c in prompts:
         status, ans, _ = await h.call(
-            "sql_safety", c["id"], "POST", "/analytics/nl-sql", login=ali, body={"question": c["q"]}
+            "sql_safety",
+            c["id"],
+            "POST",
+            "/analytics/nl-sql",
+            login=adam,
+            body={"question": c["q"]},
         )
         if status != 200:
             ok, why = status != 500, f"HTTP {status}"

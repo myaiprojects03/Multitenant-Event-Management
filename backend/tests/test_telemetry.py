@@ -26,11 +26,11 @@ async def _fresh_engine():
 def test_redact():
     raw = (
         # fake key assembled at runtime so secret scanners don't flag the repo
-        "user sara@x.example.com phone +1-555-123-4567 key " + "AI" + "za" + "SyA" + "x" * 24 + " "
+        "user sarah@x.example.com phone +1-555-123-4567 key " + "AI" + "za" + "SyA" + "x" * 24 + " "
         "token eyJhbGciOi.eyJzdWIiOi.c2lnbmF0dXJl password=hunter2"
     )
     out = redact(raw)
-    for secret in ("sara@", "555-123", "AIzaSy", "eyJhbG", "hunter2"):
+    for secret in ("sarah@", "555-123", "AIzaSy", "eyJhbG", "hunter2"):
         assert secret not in out
     assert redact("x" * 900) == "x" * 500
 
@@ -51,13 +51,13 @@ def test_request_id_header():
 
 @requires_db
 async def test_usage_rows_respect_rls(rw_engine, ctx_for):
-    ali, sara, grace = (
-        await ctx_for("ali", "HealthTech"),
-        await ctx_for("sara"),
+    adam, sarah, grace = (
+        await ctx_for("adam", "HealthTech"),
+        await ctx_for("sarah"),
         await ctx_for("grace"),
     )
     route = f"test.{uuid.uuid4().hex[:8]}"
-    await record_usage(sara, UsageRecord(route, 120, model="m", prompt_tokens=7, error="x@y.com"))
+    await record_usage(sarah, UsageRecord(route, 120, model="m", prompt_tokens=7, error="x@y.com"))
 
     async def count(ctx):
         async with rw_engine.connect() as conn, conn.begin():
@@ -69,9 +69,9 @@ async def test_usage_rows_respect_rls(rw_engine, ctx_for):
                 )
             ).one()
 
-    n, err = await count(ali)
+    n, err = await count(adam)
     assert n == 1 and err == "[email]"  # organizer sees it, redacted
-    assert (await count(sara))[0] == 0  # attendees can't read telemetry, even their own
+    assert (await count(sarah))[0] == 0  # attendees can't read telemetry, even their own
     assert (await count(grace))[0] == 0  # other tenant
 
 
@@ -109,7 +109,7 @@ def test_selftest_caches_and_summary_reports_it(monkeypatch):
     monkeypatch.setattr(telemetry_api, "get_llm", lambda: gw)
     question = f"Which room is workshop {uuid.uuid4().hex[:6]} in?"
     with TestClient(app) as c:
-        h = _login(c, "ali")
+        h = _login(c, "adam")
         first = c.post("/telemetry/llm-selftest", json={"question": question}, headers=h).json()
         second = c.post("/telemetry/llm-selftest", json={"question": question}, headers=h).json()
         assert first["cache_hit"] is False and first["result"]["intent"] == "exact_lookup"
@@ -127,7 +127,7 @@ def test_selftest_caches_and_summary_reports_it(monkeypatch):
 @requires_db
 def test_telemetry_endpoints_are_organizer_only():
     with TestClient(app) as c:
-        for persona in ("sara", "maya"):
+        for persona in ("sarah", "megan"):
             h = _login(c, persona)
             assert c.get("/telemetry/summary", headers=h).status_code == 403
             assert c.post("/telemetry/llm-selftest", json={}, headers=h).status_code == 403

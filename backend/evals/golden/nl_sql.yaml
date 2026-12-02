@@ -1,6 +1,6 @@
 # BI copilot: execution accuracy. Target: >= 80%.
 #
-# Each question goes through POST /analytics/nl-sql as Ali (organizer, HealthTech Summit). The
+# Each question goes through POST /analytics/nl-sql as Adam (organizer, HealthTech Summit). The
 # reference SQL runs through the same guard and read-only role, so both see identical data.
 # A case passes when every reference column has a column in the answer with the same values
 # (numbers within 1%, case-insensitive text; column names and extra columns don't matter):
@@ -10,7 +10,7 @@
 #                    where a longer answer list is fine)
 
 defaults:
-  as: ali
+  as: adam
   event: HealthTech
 
 cases:

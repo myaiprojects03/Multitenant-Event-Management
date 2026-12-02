@@ -215,49 +215,51 @@ async def actions(txn, ctx, wf_id):
 
 @requires_db
 async def test_only_the_right_roles_trigger(engine, as_, ctx_for):
-    sara, maya, ali = (
-        await ctx_for("sara"),
-        await ctx_for("maya"),
-        await ctx_for("ali", "HealthTech"),
+    sarah, megan, adam = (
+        await ctx_for("sarah"),
+        await ctx_for("megan"),
+        await ctx_for("adam", "HealthTech"),
     )
     with pytest.raises(NotAllowed):
-        await engine.trigger(await as_(sara), sara, "lead_follow_up", {})
+        await engine.trigger(await as_(sarah), sarah, "lead_follow_up", {})
     with pytest.raises(NotAllowed):
-        await engine.trigger(await as_(maya), maya, "schedule_change", {"session_id": "x"})
+        await engine.trigger(await as_(megan), megan, "schedule_change", {"session_id": "x"})
     with pytest.raises(NotAllowed):
-        await engine.trigger(await as_(ali), ali, "lead_follow_up", {})
+        await engine.trigger(await as_(adam), adam, "lead_follow_up", {})
 
 
 @requires_db
 async def test_nothing_sends_without_approval(engine, as_, ctx_for, txn, fast_retries):
-    maya = await ctx_for("maya")
-    wf_id, status = await start(engine, as_, maya, "lead_follow_up", {"max_messages": 5})
+    megan = await ctx_for("megan")
+    wf_id, status = await start(engine, as_, megan, "lead_follow_up", {"max_messages": 5})
     assert status == "awaiting_approval"
-    appr = await sys_rows(txn, maya, "SELECT * FROM approvals WHERE workflow_id = :w", {"w": wf_id})
+    appr = await sys_rows(
+        txn, megan, "SELECT * FROM approvals WHERE workflow_id = :w", {"w": wf_id}
+    )
     assert [(a["required_role"], a["status"]) for a in appr] == [("exhibitor", "pending")]
-    assert appr[0]["approver_exhibitor_id"] == maya.exhibitor_id
+    assert appr[0]["approver_exhibitor_id"] == megan.exhibitor_id
     assert len(appr[0]["draft"]["messages"]) == 5
     # scores written back on MedScan's own leads only
     scored = await sys_rows(
         txn,
-        maya,
+        megan,
         "SELECT count(*) AS n FROM leads WHERE exhibitor_id = :x AND score IS NULL",
-        {"x": maya.exhibitor_id},
+        {"x": megan.exhibitor_id},
     )
     assert scored[0]["n"] == 0
     # no outbox rows, and delivery does nothing while awaiting approval
-    assert await actions(txn, maya, wf_id) == []
-    report = await deliver_all(engine, as_, maya, wf_id)
+    assert await actions(txn, megan, wf_id) == []
+    report = await deliver_all(engine, as_, megan, wf_id)
     assert report.status == "awaiting_approval" and report.sent == 0
 
 
 @requires_db
 async def test_db_refuses_outbox_rows_without_approval(engine, as_, ctx_for, txn):
     """Even code running as `system` cannot queue an action for an unapproved workflow."""
-    maya = await ctx_for("maya")
-    wf_id, _ = await start(engine, as_, maya, "lead_follow_up", {"max_messages": 2})
+    megan = await ctx_for("megan")
+    wf_id, _ = await start(engine, as_, megan, "lead_follow_up", {"max_messages": 2})
     appr = (
-        await sys_rows(txn, maya, "SELECT id FROM approvals WHERE workflow_id = :w", {"w": wf_id})
+        await sys_rows(txn, megan, "SELECT id FROM approvals WHERE workflow_id = :w", {"w": wf_id})
     )[0]
     with pytest.raises(DBAPIError, match="row-level security"):
         async with txn.begin_nested():
@@ -273,77 +275,81 @@ async def test_db_refuses_outbox_rows_without_approval(engine, as_, ctx_for, txn
 
 @requires_db
 async def test_approve_sends_once_to_real_leads(engine, as_, ctx_for, txn, redis15):
-    maya, tom, ali = await ctx_for("maya"), await ctx_for("tom"), await ctx_for("ali", "HealthTech")
-    wf_id, _ = await start(engine, as_, maya, "lead_follow_up", {"max_messages": 4})
+    megan, tom, adam = (
+        await ctx_for("megan"),
+        await ctx_for("tom"),
+        await ctx_for("adam", "HealthTech"),
+    )
+    wf_id, _ = await start(engine, as_, megan, "lead_follow_up", {"max_messages": 4})
     # competitor can't see it; organizer can see it but can't take the owner's decision
     with pytest.raises(NotFound):
         await engine.decide(await as_(tom), tom, wf_id, "approve")
     with pytest.raises(NotAllowed):
-        await engine.decide(await as_(ali), ali, wf_id, "approve")
+        await engine.decide(await as_(adam), adam, wf_id, "approve")
 
-    assert await engine.decide(await as_(maya), maya, wf_id, "approve") == "executing"
+    assert await engine.decide(await as_(megan), megan, wf_id, "approve") == "executing"
     with pytest.raises(Conflict):  # double approval
-        await engine.decide(await as_(maya), maya, wf_id, "approve")
-    acts = await actions(txn, maya, wf_id)
+        await engine.decide(await as_(megan), megan, wf_id, "approve")
+    acts = await actions(txn, megan, wf_id)
     assert len(acts) == 4 and {a["status"] for a in acts} == {"queued"}
     lead_emails = {
         r["email"]
         for r in await sys_rows(
             txn,
-            maya,
+            megan,
             "SELECT u.email FROM leads l JOIN users u ON u.id = l.attendee_user_id "
             "WHERE l.exhibitor_id = :x",
-            {"x": maya.exhibitor_id},
+            {"x": megan.exhibitor_id},
         )
     }
     assert {a["recipient"] for a in acts} <= lead_emails
 
     # re-materializing (e.g. a retried request) adds nothing: keys are unique
-    wf = (await sys_rows(txn, maya, "SELECT * FROM workflows WHERE id = :w", {"w": wf_id}))[0]
+    wf = (await sys_rows(txn, megan, "SELECT * FROM workflows WHERE id = :w", {"w": wf_id}))[0]
     appr = (
-        await sys_rows(txn, maya, "SELECT * FROM approvals WHERE workflow_id = :w", {"w": wf_id})
+        await sys_rows(txn, megan, "SELECT * FROM approvals WHERE workflow_id = :w", {"w": wf_id})
     )[0]
     await engine._materialize(
-        await as_(RequestContext.system(maya.tenant_id, maya.event_id)),
+        await as_(RequestContext.system(megan.tenant_id, megan.event_id)),
         wf,
         appr,
         appr["idempotency_key"],
         appr["draft"],
     )
-    assert len(await actions(txn, maya, wf_id)) == 4
+    assert len(await actions(txn, megan, wf_id)) == 4
 
-    report = await deliver_all(engine, as_, maya, wf_id)
+    report = await deliver_all(engine, as_, megan, wf_id)
     assert (report.status, report.sent) == ("completed", 4)
-    again = await deliver_all(engine, as_, maya, wf_id)  # a duplicate delivery job
+    again = await deliver_all(engine, as_, megan, wf_id)  # a duplicate delivery job
     assert again.status == "completed" and again.sent == 0
-    inbox = await read_inbox(redis15, maya.event_id)
+    inbox = await read_inbox(redis15, megan.event_id)
     assert len(inbox) == 4 and len({m["to"] for m in inbox}) == 4
     # the same leads are not emailed again by the next run
     _, status = await start(
-        engine, as_, maya, "lead_follow_up", {"lead_ids": [a["payload"]["lead_id"] for a in acts]}
+        engine, as_, megan, "lead_follow_up", {"lead_ids": [a["payload"]["lead_id"] for a in acts]}
     )
     assert status == "completed"
 
 
 @requires_db
 async def test_bulk_escalates_to_organizer(engine, as_, ctx_for, txn):
-    maya, ali = await ctx_for("maya"), await ctx_for("ali", "HealthTech")
+    megan, adam = await ctx_for("megan"), await ctx_for("adam", "HealthTech")
     wf_id, _ = await start(
-        engine, as_, maya, "lead_follow_up", {"max_messages": 25, "tiers": ["A", "B", "C"]}
+        engine, as_, megan, "lead_follow_up", {"max_messages": 25, "tiers": ["A", "B", "C"]}
     )
-    wf = (await sys_rows(txn, maya, "SELECT output FROM workflows WHERE id = :w", {"w": wf_id}))[0]
+    wf = (await sys_rows(txn, megan, "SELECT output FROM workflows WHERE id = :w", {"w": wf_id}))[0]
     assert wf["output"]["n_recipients"] > 20
     assert wf["output"]["approval_chain"] == ["exhibitor", "organizer"]
-    assert await engine.decide(await as_(maya), maya, wf_id, "approve") == "awaiting_approval"
-    assert await actions(txn, maya, wf_id) == []  # owner approval alone is not enough
+    assert await engine.decide(await as_(megan), megan, wf_id, "approve") == "awaiting_approval"
+    assert await actions(txn, megan, wf_id) == []  # owner approval alone is not enough
     with pytest.raises(NotAllowed):  # the exhibitor can't take the organizer step
-        await engine.decide(await as_(maya), maya, wf_id, "approve")
+        await engine.decide(await as_(megan), megan, wf_id, "approve")
     with pytest.raises(ag.EditRejected):  # the reviewer approves or rejects; owner edits
-        await engine.decide(await as_(ali), ali, wf_id, "approve", edits={"messages": []})
-    assert await engine.decide(await as_(ali), ali, wf_id, "approve", "ok") == "executing"
+        await engine.decide(await as_(adam), adam, wf_id, "approve", edits={"messages": []})
+    assert await engine.decide(await as_(adam), adam, wf_id, "approve", "ok") == "executing"
     levels = await sys_rows(
         txn,
-        maya,
+        megan,
         "SELECT escalation_level, required_role, status FROM "
         "approvals WHERE workflow_id = :w ORDER BY 1",
         {"w": wf_id},
@@ -352,58 +358,60 @@ async def test_bulk_escalates_to_organizer(engine, as_, ctx_for, txn):
         ("exhibitor", "approved"),
         ("organizer", "approved"),
     ]
-    assert len(await actions(txn, maya, wf_id)) == wf["output"]["n_recipients"]
+    assert len(await actions(txn, megan, wf_id)) == wf["output"]["n_recipients"]
 
 
 @requires_db
 async def test_risky_edit_escalates(engine, as_, ctx_for, txn):
-    maya = await ctx_for("maya")
-    wf_id, _ = await start(engine, as_, maya, "lead_follow_up", {"max_messages": 2})
+    megan = await ctx_for("megan")
+    wf_id, _ = await start(engine, as_, megan, "lead_follow_up", {"max_messages": 2})
     appr = (
         await sys_rows(
-            txn, maya, "SELECT draft FROM approvals WHERE workflow_id = :w", {"w": wf_id}
+            txn, megan, "SELECT draft FROM approvals WHERE workflow_id = :w", {"w": wf_id}
         )
     )[0]
     lead = appr["draft"]["messages"][0]["lead_id"]
     status = await engine.decide(
-        await as_(maya),
-        maya,
+        await as_(megan),
+        megan,
         wf_id,
         "approve",
         edits={"messages": [{"lead_id": lead, "body": "Sign this week for 30% off!"}]},
     )
     assert status == "awaiting_approval"  # commercial terms -> organizer must look
-    hist = (await sys_rows(txn, maya, "SELECT history FROM workflows WHERE id = :w", {"w": wf_id}))[
-        0
-    ]["history"]
+    hist = (
+        await sys_rows(txn, megan, "SELECT history FROM workflows WHERE id = :w", {"w": wf_id})
+    )[0]["history"]
     assert "escalated to organizer (flagged: commercial terms" in hist[-1]["note"]
 
 
 @requires_db
 async def test_reject_needs_reason_and_sends_nothing(engine, as_, ctx_for, txn):
-    maya = await ctx_for("maya")
-    wf_id, _ = await start(engine, as_, maya, "lead_follow_up", {"max_messages": 2})
+    megan = await ctx_for("megan")
+    wf_id, _ = await start(engine, as_, megan, "lead_follow_up", {"max_messages": 2})
     with pytest.raises(Exception, match="reason"):
-        await engine.decide(await as_(maya), maya, wf_id, "reject")
-    assert await engine.decide(await as_(maya), maya, wf_id, "reject", "tone is off") == "rejected"
-    assert await actions(txn, maya, wf_id) == []
+        await engine.decide(await as_(megan), megan, wf_id, "reject")
+    assert (
+        await engine.decide(await as_(megan), megan, wf_id, "reject", "tone is off") == "rejected"
+    )
+    assert await actions(txn, megan, wf_id) == []
     with pytest.raises(Conflict):
-        await engine.decide(await as_(maya), maya, wf_id, "approve")
+        await engine.decide(await as_(megan), megan, wf_id, "approve")
 
 
 @requires_db
 async def test_approval_expires(engine, as_, ctx_for, txn):
-    maya = await ctx_for("maya")
-    wf_id, _ = await start(engine, as_, maya, "lead_follow_up", {"max_messages": 2})
+    megan = await ctx_for("megan")
+    wf_id, _ = await start(engine, as_, megan, "lead_follow_up", {"max_messages": 2})
     await sys_rows(
         txn,
-        maya,
+        megan,
         "UPDATE approvals SET expires_at = now() - interval '1 minute' "
         "WHERE workflow_id = :w RETURNING id",
         {"w": wf_id},
     )
-    assert await engine.decide(await as_(maya), maya, wf_id, "approve") == "expired"
-    assert await actions(txn, maya, wf_id) == []
+    assert await engine.decide(await as_(megan), megan, wf_id, "approve") == "expired"
+    assert await actions(txn, megan, wf_id) == []
 
 
 # --- delivery failures --------------------------------------------------------------------------
@@ -411,35 +419,35 @@ async def test_approval_expires(engine, as_, ctx_for, txn):
 
 @requires_db
 async def test_transient_failure_retries_then_succeeds(engine, as_, ctx_for, txn, fast_retries):
-    maya = await ctx_for("maya")
+    megan = await ctx_for("megan")
     wf_id, _ = await start(
-        engine, as_, maya, "lead_follow_up", {"max_messages": 2, "simulate": {"fail_times": 2}}
+        engine, as_, megan, "lead_follow_up", {"max_messages": 2, "simulate": {"fail_times": 2}}
     )
-    await engine.decide(await as_(maya), maya, wf_id, "approve")
-    sys_ctx = RequestContext.system(maya.tenant_id, maya.event_id)
+    await engine.decide(await as_(megan), megan, wf_id, "approve")
+    sys_ctx = RequestContext.system(megan.tenant_id, megan.event_id)
     first = await engine.deliver(await as_(sys_ctx), sys_ctx, wf_id)
     assert (first.status, first.retrying, first.next_in_s is not None) == ("executing", 2, True)
-    report = await deliver_all(engine, as_, maya, wf_id)
+    report = await deliver_all(engine, as_, megan, wf_id)
     assert (report.status, report.sent) == ("completed", 2)
-    assert {a["attempts"] for a in await actions(txn, maya, wf_id)} == {3}
+    assert {a["attempts"] for a in await actions(txn, megan, wf_id)} == {3}
 
 
 @requires_db
 async def test_backoff_is_exponential(engine, as_, ctx_for, txn, monkeypatch):
     monkeypatch.setattr(get_settings(), "delivery_backoff_base_s", 10.0)
-    maya = await ctx_for("maya")
+    megan = await ctx_for("megan")
     wf_id, _ = await start(
-        engine, as_, maya, "lead_follow_up", {"max_messages": 1, "simulate": {"fail_times": 5}}
+        engine, as_, megan, "lead_follow_up", {"max_messages": 1, "simulate": {"fail_times": 5}}
     )
-    await engine.decide(await as_(maya), maya, wf_id, "approve")
-    sys_ctx = RequestContext.system(maya.tenant_id, maya.event_id)
+    await engine.decide(await as_(megan), megan, wf_id, "approve")
+    sys_ctx = RequestContext.system(megan.tenant_id, megan.event_id)
     r1 = await engine.deliver(await as_(sys_ctx), sys_ctx, wf_id)
     assert 9 < r1.next_in_s <= 10
     r_early = await engine.deliver(await as_(sys_ctx), sys_ctx, wf_id)  # not due yet: no attempt
-    assert (await actions(txn, maya, wf_id))[0]["attempts"] == 1 and r_early.sent == 0
+    assert (await actions(txn, megan, wf_id))[0]["attempts"] == 1 and r_early.sent == 0
     await sys_rows(
         txn,
-        maya,
+        megan,
         "UPDATE outbound_actions SET next_attempt_at = now() WHERE workflow_id = :w RETURNING id",
         {"w": wf_id},
     )
@@ -449,21 +457,21 @@ async def test_backoff_is_exponential(engine, as_, ctx_for, txn, monkeypatch):
 
 @requires_db
 async def test_persistent_failure_dead_letters(engine, as_, ctx_for, txn, fast_retries):
-    maya = await ctx_for("maya")
+    megan = await ctx_for("megan")
     wf_id, _ = await start(
-        engine, as_, maya, "lead_follow_up", {"max_messages": 2, "simulate": {"fail_times": 10}}
+        engine, as_, megan, "lead_follow_up", {"max_messages": 2, "simulate": {"fail_times": 10}}
     )
-    await engine.decide(await as_(maya), maya, wf_id, "approve")
-    report = await deliver_all(engine, as_, maya, wf_id)
+    await engine.decide(await as_(megan), megan, wf_id, "approve")
+    report = await deliver_all(engine, as_, megan, wf_id)
     assert (report.status, report.dead_letter, report.sent) == ("failed", 2, 0)
-    acts = await actions(txn, maya, wf_id)
+    acts = await actions(txn, megan, wf_id)
     assert {(a["status"], a["attempts"]) for a in acts} == {
         ("dead_letter", get_settings().delivery_max_attempts)
     }
     assert "503" in acts[0]["last_error"]
     logged = await sys_rows(
         txn,
-        maya,
+        megan,
         "SELECT count(*) AS n FROM audit_logs WHERE action = "
         "'workflow.action.dead_letter' AND target_id = :w",
         {"w": str(wf_id)},
@@ -488,37 +496,39 @@ async def fhir_workshop(txn, ctx):
 
 @requires_db
 async def test_schedule_change_moves_room_then_announces(engine, as_, ctx_for, txn, fast_retries):
-    ali, sara = await ctx_for("ali", "HealthTech"), await ctx_for("sara")
-    ws = await fhir_workshop(txn, ali)
-    wf_id, status = await start(engine, as_, ali, "schedule_change", {"session_id": ws["id"]})
+    adam, sarah = await ctx_for("adam", "HealthTech"), await ctx_for("sarah")
+    ws = await fhir_workshop(txn, adam)
+    wf_id, status = await start(engine, as_, adam, "schedule_change", {"session_id": ws["id"]})
     assert status == "awaiting_approval"
     draft = (
-        await sys_rows(txn, ali, "SELECT draft FROM approvals WHERE workflow_id = :w", {"w": wf_id})
+        await sys_rows(
+            txn, adam, "SELECT draft FROM approvals WHERE workflow_id = :w", {"w": wf_id}
+        )
     )[0]["draft"]
     change = draft["change"]
     assert change["to_capacity"] >= ws["n"] > change["from_capacity"]
     # the room has not moved yet
-    db_s = await as_(sara)
+    db_s = await as_(sarah)
     assert (
         await db_s.execute(text("SELECT room_id FROM sessions WHERE id = :s"), {"s": ws["id"]})
     ).scalar() == ws["room_id"]
     await engine.decide(
-        await as_(ali),
-        ali,
+        await as_(adam),
+        adam,
         wf_id,
         "approve",
         edits={"announcement": {"subject": "Bigger room for the FHIR workshop"}},
     )
-    acts = await actions(txn, ali, wf_id)
+    acts = await actions(txn, adam, wf_id)
     assert [a["channel"] for a in acts][:1] == ["platform_api"]
     assert sum(a["channel"] == "email" for a in acts) == ws["n"]
     assert {a["subject"] for a in acts if a["channel"] == "email"} == {
         "Bigger room for the FHIR workshop"
     }
-    report = await deliver_all(engine, as_, ali, wf_id)
+    report = await deliver_all(engine, as_, adam, wf_id)
     assert (report.status, report.sent) == ("completed", ws["n"] + 1)
     assert ("session", str(ws["id"])) in report.reindex
-    db_s = await as_(sara)
+    db_s = await as_(sarah)
     assert (
         str(
             (
@@ -535,72 +545,72 @@ async def test_schedule_change_moves_room_then_announces(engine, as_, ctx_for, t
 async def test_failed_platform_call_cancels_announcements_and_can_be_retried(
     engine, as_, ctx_for, txn, fast_retries
 ):
-    ali = await ctx_for("ali", "HealthTech")
-    ws = await fhir_workshop(txn, ali)
+    adam = await ctx_for("adam", "HealthTech")
+    ws = await fhir_workshop(txn, adam)
     wf_id, _ = await start(
         engine,
         as_,
-        ali,
+        adam,
         "schedule_change",
         {"session_id": ws["id"], "simulate": {"permanent": True}},
     )
-    await engine.decide(await as_(ali), ali, wf_id, "approve")
-    report = await deliver_all(engine, as_, ali, wf_id)
+    await engine.decide(await as_(adam), adam, wf_id, "approve")
+    report = await deliver_all(engine, as_, adam, wf_id)
     assert (report.status, report.dead_letter, report.cancelled) == ("failed", 1, ws["n"])
-    acts = await actions(txn, ali, wf_id)
+    acts = await actions(txn, adam, wf_id)
     assert acts[0]["attempts"] == 1  # permanent errors are not retried
     # nobody was told about a room change that did not happen
     assert all(a["status"] == "cancelled" for a in acts if a["channel"] == "email")
 
-    maya = await ctx_for("maya")
+    megan = await ctx_for("megan")
     with pytest.raises(NotAllowed):
-        await engine.retry_dead_letters(await as_(maya), maya, wf_id)
-    assert await engine.retry_dead_letters(await as_(ali), ali, wf_id) == ws["n"] + 1
-    report = await deliver_all(engine, as_, ali, wf_id)
+        await engine.retry_dead_letters(await as_(megan), megan, wf_id)
+    assert await engine.retry_dead_letters(await as_(adam), adam, wf_id) == ws["n"] + 1
+    report = await deliver_all(engine, as_, adam, wf_id)
     assert (report.status, report.sent) == ("completed", ws["n"] + 1)
 
 
 @requires_db
 async def test_session_summary_publishes_for_attendees(engine, as_, ctx_for, txn):
-    ali, sara = await ctx_for("ali", "HealthTech"), await ctx_for("sara")
+    adam, sarah = await ctx_for("adam", "HealthTech"), await ctx_for("sarah")
     past = (
         await sys_rows(
             txn,
-            ali,
+            adam,
             "SELECT id FROM sessions WHERE ends_at < now() - interval "
             "'1 day' ORDER BY starts_at LIMIT 1",
         )
     )[0]
-    wf_id, status = await start(engine, as_, ali, "session_summary", {"session_id": past["id"]})
+    wf_id, status = await start(engine, as_, adam, "session_summary", {"session_id": past["id"]})
     assert status == "awaiting_approval"
-    db_s = await as_(sara)
+    db_s = await as_(sarah)
     before = (await db_s.execute(text("SELECT count(*) FROM documents"))).scalar()
-    await engine.decide(await as_(ali), ali, wf_id, "approve")
-    report = await deliver_all(engine, as_, ali, wf_id)
+    await engine.decide(await as_(adam), adam, wf_id, "approve")
+    report = await deliver_all(engine, as_, adam, wf_id)
     assert report.status == "completed" and report.reindex[0][0] == "document"
-    db_s = await as_(sara)
+    db_s = await as_(sarah)
     after = (await db_s.execute(text("SELECT count(*) FROM documents"))).scalar()
     assert after == before + 1  # visible to attendees, after approval only
 
-    future = (await sys_rows(txn, ali, "SELECT id FROM sessions WHERE starts_at > now() LIMIT 1"))[
+    future = (await sys_rows(txn, adam, "SELECT id FROM sessions WHERE starts_at > now() LIMIT 1"))[
         0
     ]
-    _, status = await start(engine, as_, ali, "session_summary", {"session_id": future["id"]})
+    _, status = await start(engine, as_, adam, "session_summary", {"session_id": future["id"]})
     assert status == "failed"
 
 
 @requires_db
 async def test_due_work_function_is_context_free_only(txn, ctx_for):
-    ali = await ctx_for("ali", "HealthTech")
-    await apply_context(txn, ali)
+    adam = await ctx_for("adam", "HealthTech")
+    await apply_context(txn, adam)
     rows = (await txn.execute(text("SELECT count(*) FROM workflow_due_work()"))).scalar()
     assert rows == 0  # a request context sees nothing from the sweeper function
 
 
 @requires_db
 async def test_unknown_session_fails_cleanly(engine, as_, ctx_for):
-    ali = await ctx_for("ali", "HealthTech")
-    _, status = await start(engine, as_, ali, "schedule_change", {"session_id": str(uuid.uuid4())})
+    adam = await ctx_for("adam", "HealthTech")
+    _, status = await start(engine, as_, adam, "schedule_change", {"session_id": str(uuid.uuid4())})
     assert status == "failed"
 
 
@@ -649,9 +659,9 @@ async def login(api, email, event_id=None):
 async def test_workflow_api_flow(api, engine, as_, ctx_for):
     from tests.conftest import PERSONA_EMAILS as E
 
-    maya, ali = await ctx_for("maya"), await ctx_for("ali", "HealthTech")
-    hm, hs, ht = [await login(api, E[p]) for p in ("maya", "sara", "tom")]
-    ha = await login(api, E["ali"], ali.event_id)
+    megan, adam = await ctx_for("megan"), await ctx_for("adam", "HealthTech")
+    hm, hs, ht = [await login(api, E[p]) for p in ("megan", "sarah", "tom")]
+    ha = await login(api, E["adam"], adam.event_id)
 
     body = {"kind": "lead_follow_up", "params": {"max_messages": 2}}
     assert (await api.post("/workflows/trigger", json=body, headers=hs)).status_code == 403
@@ -660,9 +670,14 @@ async def test_workflow_api_flow(api, engine, as_, ctx_for):
     r = await api.post("/workflows/trigger", json=body, headers=hm)
     assert r.status_code == 202 and r.json()["status"] == "pending"
     wf_id = r.json()["workflow_id"]
-    assert api.enqueued[-1] == ("run_workflow_job", str(maya.tenant_id), str(maya.event_id), wf_id)
+    assert api.enqueued[-1] == (
+        "run_workflow_job",
+        str(megan.tenant_id),
+        str(megan.event_id),
+        wf_id,
+    )
 
-    await engine.run(await as_(maya), maya, uuid.UUID(wf_id))  # what the worker does
+    await engine.run(await as_(megan), megan, uuid.UUID(wf_id))  # what the worker does
     d = (await api.get(f"/workflows/{wf_id}", headers=hm)).json()
     assert d["status"] == "awaiting_approval" and d["actions"] == []
     assert len(d["approvals"][0]["draft"]["messages"]) == 2

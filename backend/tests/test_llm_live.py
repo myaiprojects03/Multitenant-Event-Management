@@ -36,11 +36,11 @@ async def _fresh_engine():
 
 @pytest.mark.parametrize("tier", ["fast", "smart"])
 async def test_live_structured_call_is_logged(rw_engine, ctx_for, tier):
-    ali = await ctx_for("ali", "HealthTech")
+    adam = await ctx_for("adam", "HealthTech")
     route = f"live.{tier}.{uuid.uuid4().hex[:6]}"
     r = await LLMGateway().generate(
         "Question for an event assistant: 'Which room is the FHIR workshop in?'",
-        ctx=ali,
+        ctx=adam,
         route_type=route,
         tier=tier,
         schema=Route,
@@ -52,7 +52,7 @@ async def test_live_structured_call_is_logged(rw_engine, ctx_for, tier):
     assert isinstance(r.parsed, Route) and r.parsed.intent == "exact_lookup"
 
     async with rw_engine.connect() as conn, conn.begin():
-        await apply_context(conn, ali)
+        await apply_context(conn, adam)
         row = (
             await conn.execute(
                 text(

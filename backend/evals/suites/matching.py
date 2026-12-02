@@ -74,7 +74,7 @@ async def _subjects(h: Harness, spec: dict) -> list[tuple[str, str | None, list[
             "JOIN events e ON e.id = p.event_id JOIN user_event_roles m ON m.user_id = u.id "
             "AND m.event_id = e.id AND m.role = 'attendee' "
             "WHERE e.name LIKE :e AND p.networking_opt_in AND p.exhibitor_matching_opt_in "
-            "AND u.email NOT LIKE 'sara@%' AND u.email NOT LIKE 'leo@%' "
+            "AND u.email NOT LIKE 'sarah@%' AND u.email NOT LIKE 'luke@%' "
             "ORDER BY md5(u.email) LIMIT :n",
             {"e": s["event"] + "%", "n": s["sample_attendees"]},
         )

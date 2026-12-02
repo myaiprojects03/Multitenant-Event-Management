@@ -56,7 +56,7 @@ async def svc():
 
 
 @pytest.mark.parametrize(
-    "persona, kind", [("sara", "peers"), ("sara", "exhibitors"), ("maya", "prospects")]
+    "persona, kind", [("sarah", "peers"), ("sarah", "exhibitors"), ("megan", "prospects")]
 )
 async def test_phrased_reasons_are_grounded(svc, ctx_for, rw_engine, persona, kind):
     ctx = await ctx_for(persona)

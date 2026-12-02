@@ -65,32 +65,32 @@ async def _q(rw_engine, ctx, sql, params=None):
         return (await conn.execute(text(sql), params or {})).first()
 
 
-async def fhir_session(rw_engine, ali):
+async def fhir_session(rw_engine, adam):
     return await _q(
-        rw_engine, ali,
+        rw_engine, adam,
         "SELECT s.id, r.name AS room FROM sessions s JOIN rooms r ON r.id = s.room_id "
         "WHERE s.title LIKE '%FHIR Integrations%'",
     )  # fmt: skip
 
 
-def payload(ali, entity_id, room, kind="session.updated"):
+def payload(adam, entity_id, room, kind="session.updated"):
     return {
         "id": f"dlv-{uuid.uuid4().hex[:10]}",
         "type": kind,
-        "tenant_id": str(ali.tenant_id),
-        "event_id": str(ali.event_id),
+        "tenant_id": str(adam.tenant_id),
+        "event_id": str(adam.event_id),
         "entity_id": str(entity_id),
         "data": {"room": room},
     }
 
 
 async def test_rejects_bad_signature_and_stale_timestamp(client, ctx_for, enqueued):
-    ali = await ctx_for("ali", "HealthTech")
-    body, headers = signed(payload(ali, uuid.uuid4(), "Hall A"), secret="wrong-secret")
+    adam = await ctx_for("adam", "HealthTech")
+    body, headers = signed(payload(adam, uuid.uuid4(), "Hall A"), secret="wrong-secret")
     assert (
         await client.post("/webhooks/platform", content=body, headers=headers)
     ).status_code == 401
-    body, headers = signed(payload(ali, uuid.uuid4(), "Hall A"), ts=int(time.time()) - 3600)
+    body, headers = signed(payload(adam, uuid.uuid4(), "Hall A"), ts=int(time.time()) - 3600)
     r = await client.post("/webhooks/platform", content=body, headers=headers)
     assert r.status_code == 401 and "stale" in r.text
     r = await client.post(
@@ -101,28 +101,28 @@ async def test_rejects_bad_signature_and_stale_timestamp(client, ctx_for, enqueu
 
 
 async def test_cannot_touch_another_tenants_entity(client, ctx_for, rw_engine, enqueued):
-    ali, grace = await ctx_for("ali", "HealthTech"), await ctx_for("grace")
+    adam, grace = await ctx_for("adam", "HealthTech"), await ctx_for("grace")
     expo_session = (await _q(rw_engine, grace, "SELECT id FROM sessions LIMIT 1")).id
-    body, headers = signed(payload(ali, expo_session, "Hall A"))  # signed for ali's event
+    body, headers = signed(payload(adam, expo_session, "Hall A"))  # signed for adam's event
     r = await client.post("/webhooks/platform", content=body, headers=headers)
     assert r.status_code == 404 and not enqueued
 
 
 async def test_room_change_flows_through_to_assistant_data(client, ctx_for, rw_engine, enqueued):
-    ali = await ctx_for("ali", "HealthTech")
-    sys_ctx = RequestContext.system(ali.tenant_id, ali.event_id)
-    original = await fhir_session(rw_engine, ali)
+    adam = await ctx_for("adam", "HealthTech")
+    sys_ctx = RequestContext.system(adam.tenant_id, adam.event_id)
+    original = await fhir_session(rw_engine, adam)
     cache = ResponseCache(get_redis())
-    version_before = await cache.event_version(ali)
+    version_before = await cache.event_version(adam)
     try:
-        p = payload(ali, original.id, "Hall A")
+        p = payload(adam, original.id, "Hall A")
         body, headers = signed(p)
         r = await client.post("/webhooks/platform", content=body, headers=headers)
         assert r.status_code == 202, r.text
         assert r.json()["cache_version"] == version_before + 1
-        assert enqueued == [("reindex_entity_job", str(ali.tenant_id), str(ali.event_id),
+        assert enqueued == [("reindex_entity_job", str(adam.tenant_id), str(adam.event_id),
                              "session", str(original.id))]  # fmt: skip
-        assert (await fhir_session(rw_engine, ali)).room == "Hall A"
+        assert (await fhir_session(rw_engine, adam)).room == "Hall A"
 
         # same delivery again: acknowledged, not re-applied
         dup = await client.post("/webhooks/platform", content=body, headers=headers)
@@ -143,21 +143,21 @@ async def test_room_change_flows_through_to_assistant_data(client, ctx_for, rw_e
         )  # fmt: skip
         assert audit[0] == 1
     finally:  # restore the seed state
-        body, headers = signed(payload(ali, original.id, original.room))
+        body, headers = signed(payload(adam, original.id, original.room))
         await client.post("/webhooks/platform", content=body, headers=headers)
-        await reindex_entity_job({}, str(ali.tenant_id), str(ali.event_id), "session",
+        await reindex_entity_job({}, str(adam.tenant_id), str(adam.event_id), "session",
                                  str(original.id))  # fmt: skip
-    assert (await fhir_session(rw_engine, ali)).room == original.room
+    assert (await fhir_session(rw_engine, adam)).room == original.room
 
 
 async def test_unknown_room_and_unknown_fields_rejected(client, ctx_for, rw_engine, enqueued):
-    ali = await ctx_for("ali", "HealthTech")
-    sid = (await fhir_session(rw_engine, ali)).id
-    body, headers = signed(payload(ali, sid, "The Moon"))
+    adam = await ctx_for("adam", "HealthTech")
+    sid = (await fhir_session(rw_engine, adam)).id
+    body, headers = signed(payload(adam, sid, "The Moon"))
     assert (
         await client.post("/webhooks/platform", content=body, headers=headers)
     ).status_code == 422
-    bad = payload(ali, sid, "Hall A")
+    bad = payload(adam, sid, "Hall A")
     bad["data"] = {"capacity": 9999}
     body, headers = signed(bad)
     assert (

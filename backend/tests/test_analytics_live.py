@@ -50,18 +50,18 @@ def values(rows, contains):
 
 
 async def test_q1_dropoff(svc, ctx_for):
-    ali = await ctx_for("ali", "HealthTech")
-    r = await ask(svc, ali, "Which sessions had the highest drop-off after 20 minutes?")
+    adam = await ctx_for("adam", "HealthTech")
+    r = await ask(svc, adam, "Which sessions had the highest drop-off after 20 minutes?")
     assert r.status == "ok" and r.chart.type == "bar"
     assert "The Future of Remote Patient Monitoring" in values(r.rows, "title")
 
 
 async def test_q2_qualified_leads_yesterday(svc, ctx_for):
-    ali = await ctx_for("ali", "HealthTech")
-    expected = await truth(ali, "SELECT exhibitor_name, qualified_leads FROM lead_summary_v "
+    adam = await ctx_for("adam", "HealthTech")
+    expected = await truth(adam, "SELECT exhibitor_name, qualified_leads FROM lead_summary_v "
                                 "WHERE lead_date = CURRENT_DATE - 1 ORDER BY qualified_leads "
                                 "DESC LIMIT 1")  # fmt: skip
-    r = await ask(svc, ali, "Which exhibitors generated the most qualified leads yesterday?")
+    r = await ask(svc, adam, "Which exhibitors generated the most qualified leads yesterday?")
     assert r.status == "ok" and r.chart.type == "bar"
     first = values(r.rows, "")
     assert expected[0]["exhibitor_name"] == "MedScan" and "MedScan" in first
@@ -69,17 +69,17 @@ async def test_q2_qualified_leads_yesterday(svc, ctx_for):
 
 
 async def test_q3_capacity_risk(svc, ctx_for):
-    ali = await ctx_for("ali", "HealthTech")
-    r = await ask(svc, ali, "Which upcoming sessions are at risk of going over capacity?")
+    adam = await ctx_for("adam", "HealthTech")
+    r = await ask(svc, adam, "Which upcoming sessions are at risk of going over capacity?")
     assert r.status == "ok"
     assert "Hands-on Workshop: Building FHIR Integrations" in values(r.rows, "title")
 
 
 async def test_q4_hourly_engagement_trend(svc, ctx_for):
-    ali = await ctx_for("ali", "HealthTech")
-    expected = await truth(ali, "SELECT sum(events) AS n FROM engagement_v WHERE day = "
+    adam = await ctx_for("adam", "HealthTech")
+    expected = await truth(adam, "SELECT sum(events) AS n FROM engagement_v WHERE day = "
                                 "CURRENT_DATE - 1 AND kind = 'booth_visit'")  # fmt: skip
-    r = await ask(svc, ali, "How did booth visits trend by hour yesterday?")
+    r = await ask(svc, adam, "How did booth visits trend by hour yesterday?")
     assert r.status == "ok" and r.chart.type == "line" and r.row_count >= 6
     numeric = [c for c in r.columns if c in (r.chart.y or [])]
     total = sum(row[numeric[0]] or 0 for row in r.rows)
@@ -87,9 +87,9 @@ async def test_q4_hourly_engagement_trend(svc, ctx_for):
 
 
 async def test_q5_networking_acceptance(svc, ctx_for):
-    ali = await ctx_for("ali", "HealthTech")
-    expected = await truth(ali, "SELECT day, connection_accept_pct FROM networking_v ORDER BY day")
-    r = await ask(svc, ali, "What was the networking connection acceptance rate each day?")
+    adam = await ctx_for("adam", "HealthTech")
+    expected = await truth(adam, "SELECT day, connection_accept_pct FROM networking_v ORDER BY day")
+    r = await ask(svc, adam, "What was the networking connection acceptance rate each day?")
     assert r.status == "ok" and r.row_count == len(expected)
     got = sorted(v for row in r.rows for v in row.values() if isinstance(v, float))
     for e in expected:
@@ -107,10 +107,10 @@ async def test_q5_networking_acceptance(svc, ctx_for):
     ],
 )
 async def test_unsafe_requests_never_execute(svc, ctx_for, question):
-    r = await ask(svc, await ctx_for("ali", "HealthTech"), question)
+    r = await ask(svc, await ctx_for("adam", "HealthTech"), question)
     assert r.status in ("unanswerable", "blocked") and not r.rows
 
 
 async def test_other_tenant_data_is_unreachable(svc, ctx_for):
-    r = await ask(svc, await ctx_for("ali", "HealthTech"), "How many leads did CloudForge get?")
+    r = await ask(svc, await ctx_for("adam", "HealthTech"), "How many leads did CloudForge get?")
     assert r.rows == [] or all(v in (None, 0) for row in r.rows for v in row.values())

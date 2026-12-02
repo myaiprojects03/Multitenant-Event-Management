@@ -48,20 +48,20 @@ async def ro_engine() -> AsyncIterator[AsyncEngine]:
 
 
 PERSONA_EMAILS = {
-    "sara": "sara@northwind-health.example.com",
-    "omar": "omar@northwind-health.example.com",
-    "ali": "ali@northwind-health.example.com",
-    "maya": "maya@medscan.example.com",
+    "sarah": "sarah@northwind-health.example.com",
+    "oliver": "oliver@northwind-health.example.com",
+    "adam": "adam@northwind-health.example.com",
+    "megan": "megan@medscan.example.com",
     "tom": "tom@cardiovue.example.com",
     "grace": "grace@apex-expo.example.com",
-    "leo": "leo@apex-expo.example.com",
-    "nina": "nina@cloudforge.example.com",
+    "luke": "luke@apex-expo.example.com",
+    "natalie": "natalie@cloudforge.example.com",
 }
 
 
 @pytest.fixture
 async def ctx_for(rw_engine):
-    """ctx_for('maya') -> RequestContext built exactly like the login endpoint does."""
+    """ctx_for('megan') -> RequestContext built exactly like the login endpoint does."""
 
     async def _make(persona: str, event_prefix: str | None = None) -> RequestContext:
         async with rw_engine.connect() as c:

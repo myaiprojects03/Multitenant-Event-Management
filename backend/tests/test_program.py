@@ -30,13 +30,13 @@ def _login(c, persona, event_name=None):
 
 def test_sessions_are_organizer_only_and_event_scoped():
     with TestClient(app) as c:
-        for persona in ("sara", "maya"):
+        for persona in ("sarah", "megan"):
             assert c.get("/sessions", headers=_login(c, persona)).status_code == 403
 
-        ali = _login(c, "ali", "HealthTech")
-        everything = c.get("/sessions", headers=ali).json()
-        past = c.get("/sessions?when=past", headers=ali).json()
-        upcoming = c.get("/sessions?when=upcoming", headers=ali).json()
+        adam = _login(c, "adam", "HealthTech")
+        everything = c.get("/sessions", headers=adam).json()
+        past = c.get("/sessions?when=past", headers=adam).json()
+        upcoming = c.get("/sessions?when=upcoming", headers=adam).json()
         assert everything and past and upcoming
         assert {s["id"] for s in past} | {s["id"] for s in upcoming} <= {
             s["id"] for s in everything

@@ -64,8 +64,8 @@ async def run_live(rw_engine):
 
 
 async def test_follow_up_drafts_are_grounded(run_live, ctx_for):
-    maya = await ctx_for("maya")
-    status, row = await run_live(maya, "lead_follow_up", {"max_messages": 4})
+    megan = await ctx_for("megan")
+    status, row = await run_live(megan, "lead_follow_up", {"max_messages": 4})
     assert status == "awaiting_approval" and row["output"]["used_llm"]
     for m in row["draft"]["messages"]:
         print(f"\n--- to {m['to_name']} ({m['tier']} {m['score']}): {m['subject']}\n{m['body']}")
@@ -84,14 +84,14 @@ async def test_follow_up_drafts_are_grounded(run_live, ctx_for):
 
 
 async def test_session_recap_uses_real_numbers(run_live, ctx_for):
-    ali = await ctx_for("ali", "HealthTech")
+    adam = await ctx_for("adam", "HealthTech")
     sid = await owner_scalar(
         "SELECT s.id FROM sessions s WHERE s.event_id = :e AND s.ends_at < now() "
         "AND EXISTS (SELECT 1 FROM engagement_logs l WHERE l.session_id = s.id) "
         "ORDER BY s.starts_at LIMIT 1",
-        {"e": ali.event_id},
+        {"e": adam.event_id},
     )
-    status, row = await run_live(ali, "session_summary", {"session_id": str(sid)})
+    status, row = await run_live(adam, "session_summary", {"session_id": str(sid)})
     assert status == "awaiting_approval" and row["output"]["used_llm"]
     doc, facts = row["draft"]["document"], row["draft"]["facts"]
     print(f"\n{doc['title']}\n{doc['body']}\nfacts: attended={facts['attended']}")
@@ -101,11 +101,11 @@ async def test_session_recap_uses_real_numbers(run_live, ctx_for):
 
 
 async def test_schedule_change_announcement(run_live, ctx_for):
-    ali = await ctx_for("ali", "HealthTech")
+    adam = await ctx_for("adam", "HealthTech")
     sid = await owner_scalar(
         "SELECT id FROM sessions WHERE title LIKE 'Hands-on Workshop: Building FHIR%'"
     )
-    status, row = await run_live(ali, "schedule_change", {"session_id": str(sid)})
+    status, row = await run_live(adam, "schedule_change", {"session_id": str(sid)})
     assert status == "awaiting_approval"
     c, a = row["draft"]["change"], row["draft"]["announcement"]
     print(f"\n{a['subject']}\n{a['body']}")

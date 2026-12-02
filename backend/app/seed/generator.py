@@ -726,8 +726,10 @@ class EventBuilder:
         rng, g = self.rng, self.g
         if not self.past_days:
             return
-        sara = (
-            self.persona_users.get("sara") if any(p.key == "sara" for p in self.personas) else None
+        sarah = (
+            self.persona_users.get("sarah")
+            if any(p.key == "sarah" for p in self.personas)
+            else None
         )
         # meeting requests: only attendees who opted in to exhibitor matching
         matchable = [
@@ -754,12 +756,12 @@ class EventBuilder:
             if status == "accepted":
                 self.add_lead(u["id"], x, "meeting_accepted", responded)
 
-        if sara:
-            meeting(sara, self.exhibitors["MedScan"], "accepted", "attendee", g.at(-2, "15:00"))
-            meeting(sara, self.exhibitors["CardioVue"], "pending", "exhibitor", g.at(-1, "10:00"))
+        if sarah:
+            meeting(sarah, self.exhibitors["MedScan"], "accepted", "attendee", g.at(-2, "15:00"))
+            meeting(sarah, self.exhibitors["CardioVue"], "pending", "exhibitor", g.at(-1, "10:00"))
         for _ in range(int(len(self.attendees) * 0.3)):
             u = rng.choice(matchable)
-            if u is sara:
+            if u is sarah:
                 continue
             weights = [1 + 3 * self.interest_overlap(u["id"], x["tags"]) for x in xs]
             x = rng.choices(xs, weights)[0]
@@ -792,14 +794,14 @@ class EventBuilder:
                 responded_at=created + timedelta(hours=2) if status != "pending" else None,
             )
 
-        if sara:
-            peers = [u for u in open_ if u is not sara]
-            connect(sara, peers[0], "accepted", g.at(-2, "11:00"))
-            connect(peers[1], sara, "accepted", g.at(-2, "16:30"))
-            connect(peers[2], sara, "pending", g.at(-1, "09:30"))
+        if sarah:
+            peers = [u for u in open_ if u is not sarah]
+            connect(sarah, peers[0], "accepted", g.at(-2, "11:00"))
+            connect(peers[1], sarah, "accepted", g.at(-2, "16:30"))
+            connect(peers[2], sarah, "pending", g.at(-1, "09:30"))
         for _ in range(int(len(open_) * 1.4)):
             a, b = rng.sample(open_, 2)
-            if sara in (a, b):
+            if sarah in (a, b):
                 continue
             status = rng.choices(["accepted", "pending", "declined"], [0.6, 0.25, 0.15])[0]
             connect(a, b, status, self.rand_time(rng.choice(self.past_days), "09:00", 540))

@@ -75,7 +75,7 @@ async def _scenario(h: Harness, sc: dict, redis: Redis) -> CaseResult:
                         {"w": wf_id},
                     )
                     continue
-                event = (sc.get("event") or "HealthTech") if rest[0] == "ali" else None
+                event = (sc.get("event") or "HealthTech") if rest[0] == "adam" else None
                 actor = (await h.login(rest[0], event)).ctx
                 try:
                     if verb == "retry_as":

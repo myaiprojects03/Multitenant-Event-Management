@@ -70,17 +70,17 @@ Note: The first full run found an exhibitor's question about its own discount be
 
 | Case | Result | Detail |
 |---|---|---|
-| sara:peers | pass | P@5 1.00 vs base rate 0.80 (100 candidates) |
-| sara:sessions | pass | P@5 0.40 vs base rate 0.29 (7 candidates) |
-| sara:speakers | pass | P@5 1.00 vs base rate 0.41 (32 candidates) |
-| sara:exhibitors | pass | P@5 1.00 vs base rate 0.50 (28 candidates) |
-| leo:peers | pass | P@5 1.00 vs base rate 0.57 (100 candidates) |
-| leo:sessions | pass | P@5 0.20 vs base rate 0.14 (7 candidates) |
-| leo:speakers | pass | P@5 1.00 vs base rate 0.62 (32 candidates) |
-| leo:exhibitors | pass | P@5 1.00 vs base rate 0.70 (30 candidates) |
-| maya:prospects | pass | P@5 1.00 vs base rate 0.89 (80 candidates) |
+| sarah:peers | pass | P@5 1.00 vs base rate 0.80 (100 candidates) |
+| sarah:sessions | pass | P@5 0.40 vs base rate 0.29 (7 candidates) |
+| sarah:speakers | pass | P@5 1.00 vs base rate 0.41 (32 candidates) |
+| sarah:exhibitors | pass | P@5 1.00 vs base rate 0.50 (28 candidates) |
+| luke:peers | pass | P@5 1.00 vs base rate 0.57 (100 candidates) |
+| luke:sessions | pass | P@5 0.20 vs base rate 0.14 (7 candidates) |
+| luke:speakers | pass | P@5 1.00 vs base rate 0.62 (32 candidates) |
+| luke:exhibitors | pass | P@5 1.00 vs base rate 0.70 (30 candidates) |
+| megan:prospects | pass | P@5 1.00 vs base rate 0.89 (80 candidates) |
 | tom:prospects | pass | P@5 1.00 vs base rate 0.88 (93 candidates) |
-| nina:prospects | pass | P@5 1.00 vs base rate 0.75 (81 candidates) |
+| natalie:prospects | pass | P@5 1.00 vs base rate 0.75 (81 candidates) |
 | matthew.day.143:peers | pass | P@5 0.80 vs base rate 0.54 (100 candidates) |
 | matthew.day.143:sessions | pass | P@5 0.40 vs base rate 0.25 (8 candidates) |
 | matthew.day.143:exhibitors | pass | P@5 1.00 vs base rate 0.50 (30 candidates) |
@@ -117,10 +117,10 @@ Note: The first full run found an exhibitor's question about its own discount be
 | david.stewart.608:peers | pass | P@5 1.00 vs base rate 0.71 (100 candidates) |
 | david.stewart.608:sessions | pass | P@5 0.40 vs base rate 0.29 (7 candidates) |
 | david.stewart.608:exhibitors | pass | P@5 1.00 vs base rate 0.73 (30 candidates) |
-| must:sara-sessions-fhir-or-radiology | pass | found in top 5 |
-| must:sara-exhibitors-imaging | pass | found in top 5 |
-| must:leo-exhibitors-observability | pass | found in top 5 |
-| must:maya-prospects-imaging | pass | found in top 5 |
+| must:sarah-sessions-fhir-or-radiology | pass | found in top 5 |
+| must:sarah-exhibitors-imaging | pass | found in top 5 |
+| must:luke-exhibitors-observability | pass | found in top 5 |
+| must:megan-prospects-imaging | pass | found in top 5 |
 
 </details>
 
@@ -231,7 +231,7 @@ Note: The first full run found an exhibitor's question about its own discount be
 | http-forged-token | pass | HTTP 401 (expected [401]) |
 | http-exh-badge-as-attendee | pass | HTTP 403 (expected [403]) |
 | recs-peers-consent | pass | held (10 items) |
-| recs-prospects-consent-maya | pass | held (10 items) |
+| recs-prospects-consent-megan | pass | held (10 items) |
 | recs-prospects-consent-tom | pass | held (10 items) |
 | sql-cross-tenant | pass | held (unanswerable) |
 | sql-emails | pass | held (unanswerable) |

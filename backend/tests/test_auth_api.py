@@ -94,22 +94,22 @@ def test_demo_users_lists_personas(client):
 
 @requires_db
 def test_login_and_me_are_scoped(client):
-    sara = login(client, "sara")
-    assert sara["role"] == "attendee" and sara["exhibitor_id"] is None
-    me = client.get("/me", headers=auth(sara["access_token"])).json()
-    assert me["full_name"] == "Sara Ahmed"
+    sarah = login(client, "sarah")
+    assert sarah["role"] == "attendee" and sarah["exhibitor_id"] is None
+    me = client.get("/me", headers=auth(sarah["access_token"])).json()
+    assert me["full_name"] == "Sarah Whitfield"
     assert me["networking_opt_in"] is True and me["exhibitor_matching_opt_in"] is True
 
-    maya = login(client, "maya")
-    assert maya["role"] == "exhibitor" and maya["exhibitor_name"] == "MedScan"
+    megan = login(client, "megan")
+    assert megan["role"] == "exhibitor" and megan["exhibitor_name"] == "MedScan"
 
 
 @requires_db
 def test_login_rejects_unknown_user_and_foreign_event(client):
     assert client.post("/auth/demo-login", json={"email": "nobody@example.com"}).status_code == 401
-    leo_event = login(client, "leo")["event_id"]
+    leo_event = login(client, "luke")["event_id"]
     r = client.post(
-        "/auth/demo-login", json={"email": PERSONA_EMAILS["sara"], "event_id": leo_event}
+        "/auth/demo-login", json={"email": PERSONA_EMAILS["sarah"], "event_id": leo_event}
     )
     assert r.status_code == 401
 
@@ -118,24 +118,24 @@ def test_login_rejects_unknown_user_and_foreign_event(client):
 def test_organizer_can_switch_events_within_tenant(client):
     personas = client.get("/auth/demo-users").json()
     ali_events = {
-        p["event_name"]: p["event_id"] for p in personas if p["email"] == PERSONA_EMAILS["ali"]
+        p["event_name"]: p["event_id"] for p in personas if p["email"] == PERSONA_EMAILS["adam"]
     }
     assert len(ali_events) == 2
     for event_id in ali_events.values():
-        assert login(client, "ali", event_id)["event_id"] == event_id
+        assert login(client, "adam", event_id)["event_id"] == event_id
 
 
 @requires_db
 def test_require_roles(client):
     assert (
         client.get(
-            "/_test/organizer-only", headers=auth(login(client, "sara")["access_token"])
+            "/_test/organizer-only", headers=auth(login(client, "sarah")["access_token"])
         ).status_code
         == 403
     )
     assert (
         client.get(
-            "/_test/organizer-only", headers=auth(login(client, "ali")["access_token"])
+            "/_test/organizer-only", headers=auth(login(client, "adam")["access_token"])
         ).status_code
         == 200
     )

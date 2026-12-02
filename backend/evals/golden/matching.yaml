@@ -15,11 +15,11 @@ k: 5
 
 subjects:
   # demo personas
-  - {as: sara, types: [peers, sessions, speakers, exhibitors]}
-  - {as: leo, types: [peers, sessions, speakers, exhibitors]}
-  - {as: maya, types: [prospects]}
+  - {as: sarah, types: [peers, sessions, speakers, exhibitors]}
+  - {as: luke, types: [peers, sessions, speakers, exhibitors]}
+  - {as: megan, types: [prospects]}
   - {as: tom, types: [prospects]}
-  - {as: nina, types: [prospects]}
+  - {as: natalie, types: [prospects]}
   # generated attendees who opted in to both, picked deterministically per event
   - sample_attendees: 8
     event: HealthTech
@@ -30,26 +30,26 @@ subjects:
 
 # hand labels: at least one of these must appear in the top k
 must_include:
-  - id: sara-sessions-fhir-or-radiology
-    as: sara
+  - id: sarah-sessions-fhir-or-radiology
+    as: sarah
     type: sessions
     any_of: >
       SELECT string_agg(id::text, '|') FROM sessions
       WHERE event_id = :event AND tags && ARRAY['FHIR', 'radiology AI']
-  - id: sara-exhibitors-imaging
-    as: sara
+  - id: sarah-exhibitors-imaging
+    as: sarah
     type: exhibitors
     any_of: >
       SELECT string_agg(id::text, '|') FROM exhibitors
       WHERE event_id = :event AND category = 'Medical Imaging'
-  - id: leo-exhibitors-observability
-    as: leo
+  - id: luke-exhibitors-observability
+    as: luke
     type: exhibitors
     any_of: >
       SELECT string_agg(id::text, '|') FROM exhibitors
       WHERE event_id = :event AND tags && ARRAY['observability', 'kubernetes']
-  - id: maya-prospects-imaging
-    as: maya
+  - id: megan-prospects-imaging
+    as: megan
     type: prospects
     any_of: >
       SELECT string_agg(p.id::text, '|') FROM attendee_profiles p
