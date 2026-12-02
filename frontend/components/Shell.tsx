@@ -11,7 +11,7 @@ import { useRequiredSession, useSession } from "@/lib/session";
 import type { DemoPersona, QueueRow } from "@/lib/types";
 import { Badge } from "./ui";
 
-export function Shell({ children }: { children: ReactNode }) {
+export function Shell({ children, bare }: { children: ReactNode; bare?: boolean }) {
   const session = useRequiredSession();
   const { signIn, signOut } = useSession();
   const router = useRouter();
@@ -52,7 +52,7 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="shell">
       <aside className="sidebar">
-        <div className="brand">
+        <Link href="/" className="brand" aria-label="EventAI home">
           <span className="brand-mark">
             <CalendarRange size={18} strokeWidth={2} />
           </span>
@@ -60,7 +60,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <div className="brand-name">EventAI</div>
             <div className="brand-sub">{session.tenant_name}</div>
           </div>
-        </div>
+        </Link>
         <nav className="nav" aria-label="Main">
           {NAV[session.role].map((g) => (
             <div key={g.label} style={{ display: "contents" }}>
@@ -153,7 +153,7 @@ export function Shell({ children }: { children: ReactNode }) {
             </button>
           </div>
         </header>
-        <div className="content">{children}</div>
+        {bare ? children : <div className="content">{children}</div>}
       </div>
     </div>
   );
