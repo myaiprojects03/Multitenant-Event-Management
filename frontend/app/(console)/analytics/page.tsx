@@ -1,9 +1,9 @@
 "use client";
 
-import { ArrowUp, ChevronRight, Sparkles } from "lucide-react";
+import { ArrowUp, ChevronRight, DatabaseZap, LineChart, ShieldCheck, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { ResultChart } from "@/components/ResultChart";
-import { Badge, Empty, ErrorNotice, Loading, PageHeader, Panel, Spinner, StatusBadge } from "@/components/ui";
+import { Badge, Empty, ErrorNotice, Loading, PageHeader, Panel, Spinner, Starter, StatusBadge } from "@/components/ui";
 import { api } from "@/lib/api";
 import { fmtCell, fmtMs, humanize } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
@@ -207,6 +207,15 @@ export default function AnalyticsPage() {
               </div>
               {!result && <Loading rows={3} />}
             </div>
+          )}
+          {!result && !busy && (
+            <Starter
+              items={[
+                [DatabaseZap, "Plain English to SQL", "The model plans a query over approved reporting views only."],
+                [ShieldCheck, "Guarded and read-only", "A SQL guard checks every query, then it runs as a read-only role with a timeout."],
+                [LineChart, "Rows, chart, summary", "You get the result table, a chart when it fits, and a short written summary."],
+              ]}
+            />
           )}
           {result && <div style={{ opacity: busy ? 0.5 : 1 }}><Result r={result} /></div>}
         </div>

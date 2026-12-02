@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOut } from "lucide-react";
+import { CalendarRange, LogOut } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
@@ -53,8 +53,13 @@ export function Shell({ children }: { children: ReactNode }) {
     <div className="shell">
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-name">EventAI</div>
-          <div className="brand-sub">{session.tenant_name}</div>
+          <span className="brand-mark">
+            <CalendarRange size={18} strokeWidth={2} />
+          </span>
+          <div style={{ minWidth: 0 }}>
+            <div className="brand-name">EventAI</div>
+            <div className="brand-sub">{session.tenant_name}</div>
+          </div>
         </div>
         <nav className="nav" aria-label="Main">
           {NAV[session.role].map((g) => (
@@ -75,11 +80,11 @@ export function Shell({ children }: { children: ReactNode }) {
           ))}
         </nav>
         <div className="sidebar-foot">
-          <div className="row" style={{ gap: 10 }}>
+          <div className="row" style={{ gap: 10, minWidth: 0 }}>
             <span className="avatar">{initials(session.full_name)}</span>
             <div style={{ minWidth: 0, lineHeight: 1.35 }}>
-              <div style={{ color: "var(--text)", fontWeight: 600, fontSize: 13 }}>{session.full_name}</div>
-              <div className="faint small" style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
+              <div style={{ color: "#fff", fontWeight: 600, fontSize: 13 }}>{session.full_name}</div>
+              <div className="small" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 {session.email}
               </div>
             </div>

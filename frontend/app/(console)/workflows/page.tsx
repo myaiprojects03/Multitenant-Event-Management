@@ -9,13 +9,6 @@ import { fmtDay, fmtRelative, fmtTime } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import type { ProgramSession, SentMessage, WorkflowRow } from "@/lib/types";
 
-type Sim = "none" | "flaky" | "permanent";
-const SIM: Record<Sim, object | undefined> = {
-  none: undefined,
-  flaky: { fail_times: 1 },
-  permanent: { permanent: true },
-};
-
 function SessionTable({
   when,
   onStart,
@@ -88,7 +81,7 @@ function Outbox() {
   const [open, setOpen] = useState<string | null>(null);
   if (q.loading && !q.data) return <Loading />;
   if (q.error) return <div className="panel-body"><ErrorNotice message={q.error.message} /></div>;
-  if (!q.data?.length) return <Empty title="Nothing sent yet">Approved emails land here. Nothing leaves the machine.</Empty>;
+  if (!q.data?.length) return <Empty title="Nothing sent yet">Approved messages appear here once they are delivered.</Empty>;
   return (
     <div className="list">
       {q.data.map((m) => (
@@ -110,7 +103,6 @@ export default function WorkflowsPage() {
   const list = useApi<WorkflowRow[]>("/workflows?limit=30", { pollMs: 4000 });
   const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
   const [lower, setLower] = useState<"workflows" | "outbox">("workflows");
-  const [sim, setSim] = useState<Sim>("none");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
@@ -122,7 +114,7 @@ export default function WorkflowsPage() {
       const r = await api<{ workflow_id: string }>("/workflows/trigger", {
         body: {
           kind: tab === "upcoming" ? "schedule_change" : "session_summary",
-          params: { session_id: s.id, ...(SIM[sim] ? { simulate: SIM[sim] } : {}) },
+          params: { session_id: s.id },
         },
       });
       await list.reload();
@@ -151,16 +143,6 @@ export default function WorkflowsPage() {
                 { value: "past", label: "Finished: recaps" },
               ]}
             />
-            <div className="actions" style={{ marginBottom: 18 }}>
-              <label className="faint small" htmlFor="sim">
-                Delivery
-              </label>
-              <select id="sim" className="select" style={{ width: "auto", minHeight: 30, padding: "2px 8px" }} value={sim} onChange={(e) => setSim(e.target.value as Sim)}>
-                <option value="none">Normal</option>
-                <option value="flaky">Simulate a transient failure</option>
-                <option value="permanent">Simulate a permanent failure</option>
-              </select>
-            </div>
           </div>
           {error && (
             <div className="panel-body" style={{ paddingTop: 0 }}>

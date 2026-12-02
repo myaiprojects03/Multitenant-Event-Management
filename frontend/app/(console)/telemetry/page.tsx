@@ -21,7 +21,7 @@ function Kpis({ s }: { s: TelemetrySummary }) {
     { label: "Cached vs uncached p50", value: fmtMs(s.p50_cached_ms), sub: `uncached ${fmtMs(s.p50_uncached_ms)}` },
     { label: "Cache hit rate", value: fmtPct(s.cache_hit_rate), sub: "Responses served from Redis" },
     { label: "Tokens", value: fmtInt(s.prompt_tokens + s.completion_tokens), sub: `${fmtInt(s.avg_tokens_per_call)} avg per uncached call` },
-    { label: "Est. cost", value: `$${s.cost_usd.toFixed(4)}`, sub: "Free tier: billed $0" },
+    { label: "Est. cost", value: `$${s.cost_usd.toFixed(4)}`, sub: "Estimated from token usage" },
   ];
   return (
     <section className="panel">

@@ -17,7 +17,6 @@ export default function FollowUpsPage() {
   const list = useApi<WorkflowRow[]>("/workflows?limit=25", { pollMs: 4000 });
   const [tiers, setTiers] = useState<string[]>(["A", "B"]);
   const [max, setMax] = useState(5);
-  const [flaky, setFlaky] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
@@ -29,7 +28,7 @@ export default function FollowUpsPage() {
       const r = await api<{ workflow_id: string }>("/workflows/trigger", {
         body: {
           kind: "lead_follow_up",
-          params: { tiers, max_messages: max, ...(flaky ? { simulate: { fail_times: 1 } } : {}) },
+          params: { tiers, max_messages: max },
         },
       });
       await list.reload();
@@ -69,10 +68,6 @@ export default function FollowUpsPage() {
               <label htmlFor="max">Max messages</label>
               <input id="max" className="input" type="number" min={1} max={50} value={max} onChange={(e) => setMax(Math.max(1, Math.min(50, Number(e.target.value) || 1)))} />
             </div>
-            <label className="check small muted" style={{ minHeight: 34 }} title="Demo: the simulated email provider fails the first attempt, so you can watch the retry">
-              <input type="checkbox" checked={flaky} onChange={(e) => setFlaky(e.target.checked)} />
-              Simulate a flaky email provider
-            </label>
             <div className="spacer" />
             <button className="btn btn-primary" onClick={start} disabled={busy || tiers.length === 0}>
               {busy ? <Spinner /> : <Play size={14} />}

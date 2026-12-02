@@ -1,6 +1,8 @@
 "use client";
 
-import { AlertTriangle, Loader2, X } from "lucide-react";
+import { AlertTriangle, Inbox, Loader2, X, type LucideIcon } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { NAV } from "@/lib/nav";
 import { useEffect, type ReactNode } from "react";
 
 type Tone = "neutral" | "ok" | "warn" | "bad" | "accent";
@@ -47,10 +49,20 @@ export function StatusBadge({ status, request }: { status: string; request?: boo
   return <Badge tone={tone}>{label}</Badge>;
 }
 
+// the page's icon is the one its nav entry uses
+const NAV_ICONS = new Map(Object.values(NAV).flatMap((groups) => groups.flatMap((g) => g.items.map((i) => [i.href, i.icon] as const))));
+
 export function PageHeader({ title, description, actions }: { title: string; description?: ReactNode; actions?: ReactNode }) {
+  const path = usePathname();
+  const Icon = [...NAV_ICONS.entries()].find(([href]) => path === href || path.startsWith(href + "/"))?.[1];
   return (
     <div className="page-head">
-      <div>
+      {Icon && (
+        <span className="page-icon">
+          <Icon size={21} strokeWidth={1.9} />
+        </span>
+      )}
+      <div style={{ minWidth: 0 }}>
         <h1>{title}</h1>
         {description && <p>{description}</p>}
       </div>
@@ -95,9 +107,29 @@ export function Spinner({ size = 14 }: { size?: number }) {
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="empty">
+      <div className="empty-icon">
+        <Inbox size={20} strokeWidth={1.8} />
+      </div>
       <strong>{title}</strong>
       {children}
     </div>
+  );
+}
+
+/** What a page does, shown before the first question so the page never starts empty. */
+export function Starter({ items }: { items: [LucideIcon, string, string][] }) {
+  return (
+    <section className="panel starter">
+      {items.map(([Icon, title, body]) => (
+        <div key={title}>
+          <span className="starter-icon">
+            <Icon size={18} strokeWidth={1.9} />
+          </span>
+          <h3>{title}</h3>
+          <p>{body}</p>
+        </div>
+      ))}
+    </section>
   );
 }
 

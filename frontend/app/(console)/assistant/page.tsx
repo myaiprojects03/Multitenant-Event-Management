@@ -1,8 +1,8 @@
 "use client";
 
-import { ArrowUp } from "lucide-react";
+import { ArrowUp, CalendarSearch, Quote, ShieldCheck } from "lucide-react";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
-import { Badge, ErrorNotice, PageHeader, Panel, Spinner } from "@/components/ui";
+import { Badge, ErrorNotice, PageHeader, Panel, Spinner, Starter } from "@/components/ui";
 import { api } from "@/lib/api";
 import { fmtMs, humanize } from "@/lib/format";
 import { useRequiredSession } from "@/lib/session";
@@ -185,6 +185,15 @@ export default function AssistantPage() {
           </div>
         </Panel>
 
+        {turns.length === 0 && (
+          <Starter
+            items={[
+              [CalendarSearch, "Schedule lookups", "Room and time questions are answered straight from the schedule, instantly."],
+              [Quote, "Answers with sources", "Everything else is searched in this event's content and answered with numbered sources."],
+              [ShieldCheck, "Only what you may see", "Private exhibitor content stays private. The database scopes every search to you."],
+            ]}
+          />
+        )}
         {turns.length > 0 && (
           <section className="panel">
             {turns.map((t) => (
